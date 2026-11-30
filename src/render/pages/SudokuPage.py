@@ -10,7 +10,7 @@ from src.core.BoardState import BoardState
 from src.core.Move import Move, ValueChangeMove, CandidateChangeMove, EliminationChangeMove
 from src.core.Game import Game
 from src.core.Stack import Stack
-from src.database import GamesDatabaseHandler
+from src.database import GamesDatabaseHandler, ProfilesDatabaseHandler
 from src.render.components.gameplay.SudokuFeed import SudokuFeed
 from src.render.components.core.SudokuControls import EditState, SudokuControls
 from src.render.components.core.SudokuGrid import SudokuGrid
@@ -30,7 +30,7 @@ except:
 
 class SudokuPage(ctk.CTkFrame):
     # puzzleId = -1 for custom board states
-    def __init__(self, master: Any, boardState: BoardState, mainMenuCommand, puzzleId: int = -1, gameId: int = -1, customSolution: BoardState | None = None, **kwargs):
+    def __init__(self, master: Any, boardState: BoardState, mainMenuCommand, profileId: int, puzzleId: int = -1, gameId: int = -1, customSolution: BoardState | None = None, **kwargs):
         super().__init__(master, **kwargs)
         if DEV_MODE:
             boardState = BoardUtils.copyAndPopulateCandidates(boardState)
@@ -40,6 +40,11 @@ class SudokuPage(ctk.CTkFrame):
         self.gameId = gameId
 
         self.game = Game(boardState)
+
+        self.highlightMistakes = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.SETTINGS["HIGHLIGHT_CONTRADICTIONS"][0])
+        self.highlightInconsistencies = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.SETTINGS["HIGHLIGHT_INCONSISTENCIES"][0])
+        self.highlightUnits = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.SETTINGS["HIGHLIGHT_SELECTED_UNIT"][0])
+        self.highlightDigits = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.SETTINGS["HIGHLIGHT_SELECTED_DIGIT"][0])
 
         self.solution = customSolution
         if puzzleId > 0:
@@ -80,7 +85,7 @@ class SudokuPage(ctk.CTkFrame):
         else:
             self.statusLabel.configure(text="Custom Board State")
 
-        self.sudokuGrid = SudokuGrid(self, self.game.boardState, self.solution)
+        self.sudokuGrid = SudokuGrid(self, self.game.boardState, self.solution, highlightMistakes=self.highlightMistakes, highlightInconsistencies=self.highlightInconsistencies, highlightSelectedUnit=self.highlightUnits, highlightSelectedDigit=self.highlightDigits)
         self.sudokuGrid.grid(row=1, column=0)
 
         self.controls = SudokuControls(self, root=self.master, updateSelectedCellCommand=self.updateSelectedCellValue, undoCommand=self.__undo, redoCommand=self.__redo)
@@ -98,7 +103,7 @@ class SudokuPage(ctk.CTkFrame):
         self.hintsFrame.grid_columnconfigure(0, weight=1) # AI generated (line only) - https://chatgpt.com/share/6a95e88c-7674-83eb-a59f-7a501973d802
         self.hintsFrame.grid_rowconfigure(1, weight=1)
 
-        self.feed = SudokuFeed(self.hintsFrame, self.game.boardState, self.solution, applyCommand=self.applyTechnique)
+        self.feed = SudokuFeed(self.hintsFrame, self.game.boardState, self.solution, applyCommand=self.applyTechnique, highlightContradictions=self.highlightMistakes, highlightInconsistencies=self.highlightInconsistencies)
         self.feed.grid(row=1, column=0, sticky="nsew")
 
         self.hintMenu = SudokuHintMenu(self.hintsFrame, lambda: self.game.boardState, self.feed.addHint)

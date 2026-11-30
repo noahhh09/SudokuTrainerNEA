@@ -5,14 +5,17 @@ import customtkinter as ctk
 from src.analysis import ALL_TECHNIQUE_TYPES, Contradictions
 from src.analysis.Technique import Technique
 from src.core.BoardState import BoardState
+from src.database import ProfilesDatabaseHandler
 
 
 class SudokuFeed(ctk.CTkFrame):
-    def __init__(self, master: Any, firstState: BoardState, solution: BoardState | None, applyCommand):
+    def __init__(self, master: Any, firstState: BoardState, solution: BoardState | None, applyCommand, highlightContradictions: bool = True, highlightInconsistencies: bool = True):
         super().__init__(master, corner_radius=0, border_width=2)
         self.board = firstState
         self.solution = solution
         self.applyCommand = applyCommand
+        self.highlightContradictions = highlightContradictions
+        self.highlightInconsistencies = highlightInconsistencies
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
@@ -35,11 +38,12 @@ class SudokuFeed(ctk.CTkFrame):
 
         for widget in self.feedWidgets:
             widget.destroy()
-        
-        contradictions = Contradictions.detectContradictions(board)
-        for contra in contradictions:
-            widget = ContradictionWidget(self.feedFrame, contra)
-            widget.add(self.feedWidgets)
+
+        if self.highlightContradictions:
+            contradictions = Contradictions.detectContradictions(board)
+            for contra in contradictions:
+                widget = ContradictionWidget(self.feedFrame, contra)
+                widget.add(self.feedWidgets)
 
         for techniqueType in ALL_TECHNIQUE_TYPES:
             techniques = techniqueType.findAvailable(board)
@@ -51,7 +55,8 @@ class SudokuFeed(ctk.CTkFrame):
                     widget.grid(row=len(self.feedWidgets), sticky="ew", pady=(0 if len(self.feedWidgets) == 0 else 5, 0))
                     self.feedWidgets.append(widget)
 
-        self.updateInconsistenciesWithSolution()
+        if self.highlightInconsistencies:
+            self.updateInconsistenciesWithSolution()
 
     def updateInconsistenciesWithSolution(self):
         if self.solution is None:

@@ -1,5 +1,12 @@
 import sqlite3
 
+SETTINGS = {
+    "HIGHLIGHT_CONTRADICTIONS": (1, 'Highlight contradictions', True),
+    "HIGHLIGHT_INCONSISTENCIES": (2, 'Highlight inconsistencies with solution', True),
+    # "AUTO_REMOVE_CANDIDATES": (3, 'Auto remove candidates when entering values', True),
+    "HIGHLIGHT_SELECTED_UNIT": (4, 'Highlight selected units', True),
+    "HIGHLIGHT_SELECTED_DIGIT": (5, 'Highlight instances of the selected digit', True)
+}
 
 def deleteProfile(id):
     conn = sqlite3.connect("sudoku.db")
@@ -49,6 +56,31 @@ def createProfile(name: str) -> int:
     conn.close()
     raise CustomError("No account created due to some unhandled error in ProfilesDatabaseHandler.py") # I was considering returning -1 instead, this just makes some code look cleaner elsewhere.
         
+def getSetting(profileId: int, settingId: int) -> bool:
+    conn = sqlite3.connect("sudoku.db")
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT DefaultValue
+        FROM Settings
+        WHERE SettingID = ?
+    """, (settingId,))
+    [default] = cursor.fetchone()
+
+    cursor.execute("""
+        SELECT Value
+        FROM ProfileSettings
+        WHERE ProfileID = ?
+        AND SettingID = ?
+    """, (profileId, settingId))
+
+    # Determine wether to default to backup, or use the user selected option.
+    value = cursor.fetchone()
+    conn.close()
+    if value is None:
+        return bool(default)
+    else:
+        return bool(value[0]) # Unpack the result, since it is given in an array if it exists.
+    
 
 class AccountError(Exception):
     pass

@@ -21,7 +21,7 @@ CANDIDATE_COLOUR = "#444444"
 ELIMINATION_COLOUR = "#ff0000"
 
 class SudokuGrid(ctk.CTkFrame):
-    def __init__(self, master: Any, boardState: BoardState, solution: BoardState | None = None, allowInteraction: bool = True, width: int = 640, height: int = 640, **kwargs):
+    def __init__(self, master: Any, boardState: BoardState, solution: BoardState | None = None, allowInteraction: bool = True, width: int = 640, height: int = 640, highlightMistakes: bool = True, highlightInconsistencies: bool = True, highlightSelectedUnit: bool = True, highlightSelectedDigit: bool = True, **kwargs):
         super().__init__(master, width, height, fg_color="black", **kwargs)
 
         self.boardState = boardState
@@ -30,6 +30,11 @@ class SudokuGrid(ctk.CTkFrame):
         self.sudokuCells: list[list[SudokuCell]] = []
         self.selectedCellPosition: tuple[int, int] | tuple[None, None] = (None, None)
         self.selectedDigit: int | None = None
+
+        self.highlightMistakes = highlightMistakes
+        self.highlightInconsistencies = highlightInconsistencies
+        self.highlightSelectedUnit = highlightSelectedUnit
+        self.highlightSelectedDigit = highlightSelectedDigit
 
         for i in range(9):
             row: list[SudokuCell] = []
@@ -59,24 +64,28 @@ class SudokuGrid(ctk.CTkFrame):
         self.selectedDigit = self.boardState.getCell(row, col).getValue()
         for i in range(9):
             for j in range(9):
-                self.sudokuCells[i][j].updateHighlightState(self.selectedCellPosition, self.selectedDigit)
+                self.sudokuCells[i][j].updateHighlightState(self.selectedCellPosition, self.selectedDigit, highlightDigits=self.highlightSelectedDigit, highlightUnits=self.highlightSelectedUnit)
 
     def redraw(self):
-        self.updateInconsistenciesWithSolution()
-        self.updateContradictions()
+        if self.highlightInconsistencies:
+            self.updateInconsistenciesWithSolution()
+        if self.highlightMistakes:
+            self.updateContradictions()
 
         for i in range(9):
             for j in range(9):
                 self.sudokuCells[i][j].redraw(self.boardState.getCell(i, j))
-                self.sudokuCells[i][j].updateHighlightState(self.selectedCellPosition, self.selectedDigit)
+                self.sudokuCells[i][j].updateHighlightState(self.selectedCellPosition, self.selectedDigit, highlightDigits=self.highlightSelectedDigit, highlightUnits=self.highlightSelectedUnit)
 
 
     def redrawCell(self, row: int, col: int):
-        self.updateInconsistenciesWithSolution()
-        self.updateContradictions()
+        if self.highlightInconsistencies:
+            self.updateInconsistenciesWithSolution()
+        if self.highlightMistakes:
+            self.updateContradictions()
 
         self.sudokuCells[row][col].redraw(self.boardState.getCell(row, col))
-        self.sudokuCells[row][col].updateHighlightState(self.selectedCellPosition, self.selectedDigit)
+        self.sudokuCells[row][col].updateHighlightState(self.selectedCellPosition, self.selectedDigit, highlightDigits=self.highlightSelectedDigit, highlightUnits=self.highlightSelectedUnit)
 
     def updateContradictions(self):
         contradictions = Contradictions.detectContradictions(self.boardState)
@@ -138,14 +147,14 @@ class SudokuCell(ctk.CTkFrame):
         self.canvas.pack()
         self.canvas.bind("<Button-1>", self._onClick)
 
-    def updateHighlightState(self, selectedPos: tuple[int, int] | tuple[None, None], selectedDigit: int | None):
+    def updateHighlightState(self, selectedPos: tuple[int, int] | tuple[None, None], selectedDigit: int | None, highlightUnits: bool, highlightDigits: bool):
         selectedRow, selectedCol = selectedPos
         similarCellSelected = False
         cellSelected = False
         value = self.cell.getValue()
-        digitSelected = value is not None and selectedDigit == value
-            
-        if selectedRow is not None and selectedCol is not None:
+        digitSelected = highlightDigits and (value is not None and selectedDigit == value)
+        
+        if highlightUnits and selectedRow is not None and selectedCol is not None:
             if selectedRow == self.row and selectedCol == self.col:
                 cellSelected = True
             else:

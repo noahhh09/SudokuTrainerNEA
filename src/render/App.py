@@ -2,7 +2,7 @@ import sqlite3
 from typing import Tuple
 from src.analysis.Technique import Technique
 from src.core.BoardState import BoardState
-from src.database import GamesDatabaseHandler
+from src.database import GamesDatabaseHandler, ProfilesDatabaseHandler
 from src.render.pages.AccountsPageLoggedIn import AccountsPageLoggedIn
 from src.render.pages.AccountsPageLoggedOut import AccountsPageLoggedOut
 from src.render.pages.MainMenuPage import MainMenuPage
@@ -14,7 +14,6 @@ import customtkinter as ctk
 
 RATIO = 720 / 1280
 WIDTH = 1440
-
 
 class App(ctk.CTk):
     def __init__(self, fg_color: str | Tuple[str, str] | None = None, **kwargs):
@@ -51,16 +50,23 @@ class App(ctk.CTk):
         )
 
     def loadBoardStatePuzzle(self, boardState: BoardState, puzzleId: int = -1):
+        if self.profileId is None:
+            return # TODO Return some error.
+        
         self.__setPage(
             SudokuPage(
                 self,
                 boardState,
+                profileId=self.profileId,
                 mainMenuCommand=self.mainMenu,
                 puzzleId=puzzleId
             )
         )
 
     def loadPuzzleFromId(self, puzzleId: int):
+        if self.profileId is None:
+            return # TODO Return some error.
+        
         conn = sqlite3.connect("sudoku.db")
         cur = conn.cursor()
         cur.execute("""
@@ -76,6 +82,7 @@ class App(ctk.CTk):
             SudokuPage(
                 self,
                 board,
+                profileId=self.profileId,
                 mainMenuCommand=self.mainMenu,
                 puzzleId=puzzleId
             )
@@ -83,11 +90,14 @@ class App(ctk.CTk):
 
     def loadActiveBoardFromGameID(self, gameId: int):
         board, puzzleId = GamesDatabaseHandler.getInitialStateFromGame(gameId)
+        if self.profileId is None:
+            return # TODO Some error.
 
         self.__setPage(
             SudokuPage(
                 self,
                 board,
+                profileId=self.profileId,
                 mainMenuCommand=self.mainMenu,
                 puzzleId=puzzleId,
                 gameId=gameId
@@ -187,6 +197,13 @@ class App(ctk.CTk):
                 PRIMARY KEY (ProfileID, SettingID)
             );
         """)
+
+        conn.execute("DELETE FROM Settings")
+        for settingId, description, default in ProfilesDatabaseHandler.SETTINGS.values():
+            conn.execute("""
+                INSERT INTO Settings (SettingID, Description, DefaultValue)
+                VALUES (?, ?, ?)
+            """, (settingId, description, default))
 
         conn.commit()
         conn.close()
