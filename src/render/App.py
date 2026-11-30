@@ -171,5 +171,22 @@ class App(ctk.CTk):
             ); 
         """)
 
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS Settings (
+                SettingID INTEGER PRIMARY KEY,
+                Description TEXT NOT NULL,
+                DefaultValue BOOLEAN NOT NULL
+            );
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS ProfileSettings (
+                ProfileID INTEGER NOT NULL,
+                SettingID TEXT NOT NULL,
+                Value BOOLEAN NOT NULL,
+                PRIMARY KEY (ProfileID, SettingID)
+            );
+        """)
+
         conn.commit()
         conn.close()

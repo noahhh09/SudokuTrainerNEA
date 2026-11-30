@@ -3,6 +3,7 @@ from typing import Any
 
 import customtkinter as ctk
 
+from src.database import ProfilesDatabaseHandler
 from src.render.components.ConfirmDeleteButton import ConfirmDeleteButton
 
 class AccountsPageLoggedOut(ctk.CTkFrame):
@@ -69,69 +70,33 @@ class AccountsPageLoggedOut(ctk.CTkFrame):
             profileButton = ctk.CTkButton(self.loginFrame, text=name, command=lambda id=id: self.selectProfile(id))
             profileButton.grid(row=i+1, column=0, pady=10, padx=(10,5), sticky="ew")
 
-            deleteButton = ConfirmDeleteButton(self.loginFrame, text="Delete", fg_color="#aa0000", command=lambda id=id: self.deleteProfile(id))
+            deleteButton = ConfirmDeleteButton(self.loginFrame, text="Delete", fg_color="#aa0000", command=lambda id=id: [ProfilesDatabaseHandler.deleteProfile(id), self.buildProfileSelector()]) # Props to https://stackoverflow.com/questions/13865009/have-multiple-commands-when-button-is-pressed
             deleteButton.grid(row=i+1, column=1, pady=10, padx=(5,10), sticky="ew")
 
             self.profileButtons.append(profileButton)
             self.profileButtons.append(deleteButton)
 
+    def attemptSignup(self):
+        name = self.createProfile_nameEntry.get()
+        id = -1
+
+        try:
+            id = ProfilesDatabaseHandler.createProfile(name)
+        except ProfilesDatabaseHandler.AccountAlreadyExistsError as err:
+            id = err.profileId
+        except ProfilesDatabaseHandler.CustomError as err:
+            self.createProfile_statusLabel.configure(text=err.message)
+            return
+        except Exception as err:
+            self.createProfile_statusLabel.configure(text="An unexpected error has occurred. (unhandled exception)")
+            raise err
+
+        if id == -1:
+            self.createProfile_statusLabel.configure(text="An unexpected error has occurred. (id == -1)")
+            return
+        
+        self.selectProfile(id)
 
     def selectProfile(self, id):
         self.setIdCommand(id)
         self.mainMenuCommand()
-
-    def deleteProfile(self, id):
-        conn = sqlite3.connect("sudoku.db")
-
-        conn.execute("""
-            DELETE FROM Profiles
-            WHERE ProfileID = ?
-        """, (id,))
-
-        conn.commit()
-        conn.close()
-
-        self.buildProfileSelector()
-
-    def attemptSignup(self):
-        name = self.createProfile_nameEntry.get()
-
-        if not (1 <= len(name) <= 32):
-            self.createProfile_statusLabel.configure(text="Name must be between 1 and 32 characters long.")
-            return
-
-        conn = sqlite3.connect("sudoku.db")
-        cursor = conn.cursor()
-
-        try:
-            cursor.execute("""
-                INSERT INTO Profiles (Name) VALUES (?)
-            """, (name,))
-
-            conn.commit()
-            # Thank you https://stackoverflow.com/questions/69287294/how-can-i-capture-the-rowid-of-newly-inserted-row-in-sqlite-flask
-            id = cursor.lastrowid
-            self.setIdCommand(id)
-            
-        except sqlite3.IntegrityError:
-            self.createProfile_statusLabel.configure(text="This account name is already taken.")
-
-            cursor.execute("""
-                SELECT ProfileID
-                FROM Profiles
-                WHERE Name = ?
-            """, (name,))
-
-            [id] = cursor.fetchone()
-            self.setIdCommand(id)
-
-        except sqlite3.Error:
-            self.createProfile_statusLabel.configure(text="An unexpected error occurred.")
-
-        self.mainMenuCommand()
-
-        conn.close()
-        
-
-class AccountError(Exception):
-    pass
