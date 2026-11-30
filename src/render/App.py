@@ -2,7 +2,7 @@ import sqlite3
 from typing import Tuple
 from src.analysis.Technique import Technique
 from src.core.BoardState import BoardState
-from src.database import DatabaseHandler
+from src.database import GamesDatabaseHandler
 from src.render.pages.AccountsPageLoggedIn import AccountsPageLoggedIn
 from src.render.pages.AccountsPageLoggedOut import AccountsPageLoggedOut
 from src.render.pages.MainMenuPage import MainMenuPage
@@ -82,7 +82,7 @@ class App(ctk.CTk):
         )
 
     def loadActiveBoardFromGameID(self, gameId: int):
-        board, puzzleId = DatabaseHandler.getInitialStateFromGame(gameId)
+        board, puzzleId = GamesDatabaseHandler.getInitialStateFromGame(gameId)
 
         self.__setPage(
             SudokuPage(

@@ -8,7 +8,7 @@ import tkinter as tk
 import customtkinter as ctk
 
 from src.core.BoardState import BoardState
-from src.database import DatabaseHandler
+from src.database import GamesDatabaseHandler
 from src.render.components.CTkRangeSlider import CTkRangeSlider
 
 DEV_MODE = False
@@ -154,7 +154,7 @@ class MainMenuPage(ctk.CTkFrame):
         puzzleId = data[0]
 
         if self.profileId is not None:
-            gameId = DatabaseHandler.createGameFromPuzzle(self.profileId, puzzleId)
+            gameId = GamesDatabaseHandler.createGameFromPuzzle(self.profileId, puzzleId)
             self.loadActiveBoardFromGameIdCommand(gameId)
         else:
             # Should never reach this point, but included for a backup.

@@ -10,7 +10,7 @@ from src.core.BoardState import BoardState
 from src.core.Move import Move, ValueChangeMove, CandidateChangeMove, EliminationChangeMove
 from src.core.Game import Game
 from src.core.Stack import Stack
-from src.database import DatabaseHandler
+from src.database import GamesDatabaseHandler
 from src.render.components.gameplay.SudokuFeed import SudokuFeed
 from src.render.components.core.SudokuControls import EditState, SudokuControls
 from src.render.components.core.SudokuGrid import SudokuGrid
@@ -105,7 +105,7 @@ class SudokuPage(ctk.CTkFrame):
         self.hintMenu.grid(row=0, column=0, sticky="ew")
 
         if self.useGamesTable:
-            moves = DatabaseHandler.getMovesFromGame(self.gameId)
+            moves = GamesDatabaseHandler.getMovesFromGame(self.gameId)
             for move in moves:
                 self.game.makeMove(move)
 
@@ -116,7 +116,7 @@ class SudokuPage(ctk.CTkFrame):
         self.game.undoLastMove()
         self.sudokuGrid.redraw() # Heavier method since the selected cell may not be the cell affected.
         self.feed.repopulate(self.game.boardState)
-        DatabaseHandler.removeMoveNumbersGreaterThan(self.gameId, len(self.game.undoStack.items))
+        GamesDatabaseHandler.removeMoveNumbersGreaterThan(self.gameId, len(self.game.undoStack.items))
 
     def __redo(self):
         lastMove = self.game.redoStack.peek()
@@ -124,7 +124,7 @@ class SudokuPage(ctk.CTkFrame):
             self.game.redoLastMove()
             self.sudokuGrid.redraw()
             self.feed.repopulate(self.game.boardState)
-            DatabaseHandler.addMoveToGame(self.gameId, lastMove)
+            GamesDatabaseHandler.addMoveToGame(self.gameId, lastMove)
 
     def updateSelectedCellValue(self, n: int | None, editState: EditState):
         row, col = self.sudokuGrid.selectedCellPosition
@@ -156,7 +156,7 @@ class SudokuPage(ctk.CTkFrame):
             self.game.makeMove(move)
             self.sudokuGrid.redraw()
             self.feed.repopulate(self.game.boardState)
-            DatabaseHandler.addMoveToGame(self.gameId, move)
+            GamesDatabaseHandler.addMoveToGame(self.gameId, move)
 
     def applyTechnique(self, tech: Technique):
         for move in tech.moves:

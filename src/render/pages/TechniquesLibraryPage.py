@@ -6,7 +6,7 @@ import customtkinter as ctk
 from src.analysis import ALL_TECHNIQUE_TYPES
 from src.analysis.Technique import Technique
 from src.core.BoardState import BoardState
-from src.database import DatabaseHandler
+from src.database import GamesDatabaseHandler
 
 MAX_PER_ROW = 5
 
@@ -112,7 +112,7 @@ class TechniqueWidget(ctk.CTkFrame):
         puzzleId = data[0]
 
         if self.profileId is not None:
-            gameId = DatabaseHandler.createGameFromPuzzle(self.profileId, puzzleId)
+            gameId = GamesDatabaseHandler.createGameFromPuzzle(self.profileId, puzzleId)
             self.loadActiveBoardFromGameIdCommand(gameId)
         else:
             self.loadPuzzleIdCommand(puzzleId)
