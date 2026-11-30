@@ -27,6 +27,9 @@ class MainMenuPage(ctk.CTkFrame):
     def __init__(self, master: Any, profileId: int | None, loadBoardStateCommand, techniquesPageCommand, accountsPageCommand, loadPuzzleFromIdCommand, loadActiveBoardFromGameIdCommand, **kwargs):
         super().__init__(master, **kwargs)
 
+        conn = sqlite3.connect("sudoku.db")
+        cursor = conn.cursor()
+
         self.profileId = profileId
         self.loadBoardStateCommand = loadBoardStateCommand
         self.loadActiveBoardFromGameIdCommand = loadActiveBoardFromGameIdCommand
@@ -41,8 +44,6 @@ class MainMenuPage(ctk.CTkFrame):
         # This default shouldn't ever be shown, but just in case, this warning is kept.
         accountText = "You have not selected a profile. Progress will not be tracked."
         if profileId is not None:
-            conn = sqlite3.connect("sudoku.db")
-            cursor = conn.cursor()
             cursor.execute("""
                 SELECT Name
                 FROM Profiles
@@ -60,8 +61,16 @@ class MainMenuPage(ctk.CTkFrame):
         self.newPuzzleButton = ctk.CTkButton(self, text="New Puzzle", font=self.buttonFont, width=400, height=100, command=self.newPuzzle)
         self.newPuzzleButton.place(relx=0.5, rely=0.4, anchor="center")
 
-        self.continueButton = ctk.CTkButton(self, text="Continue recent", font=self.buttonFont, width=200, height=100, command=self.continueFromLatest)
-        self.continueButton.place(relx=0.7, rely=0.4, anchor="w")
+        cursor.execute("""
+            SELECT COUNT(GameID)
+            FROM Games
+            WHERE ProfileID = ?
+            AND IsCompletedOrDiscarded = False
+        """, (self.profileId,)) # Don't show 'Continue recent' button if no games available to continue
+        incompleteCount = cursor.fetchone()[0]
+        if incompleteCount > 0:
+            self.continueButton = ctk.CTkButton(self, text="Continue recent", font=self.buttonFont, width=200, height=100, command=self.continueFromLatest)
+            self.continueButton.place(relx=0.7, rely=0.4, anchor="w")
 
         ### Objective 3. DIFFICULTY SELECT
 
