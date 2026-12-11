@@ -1,12 +1,29 @@
+from enum import Enum
 import sqlite3
 
-SETTINGS = {
-    "HIGHLIGHT_CONTRADICTIONS": (1, 'Highlight contradictions', True),
-    "HIGHLIGHT_INCONSISTENCIES": (2, 'Highlight inconsistencies with solution', True),
-    # "AUTO_REMOVE_CANDIDATES": (3, 'Auto remove candidates when entering values', True),
-    "HIGHLIGHT_SELECTED_UNIT": (4, 'Highlight selected units', True),
-    "HIGHLIGHT_SELECTED_DIGIT": (5, 'Highlight instances of the selected digit', True)
-}
+
+class Settings(Enum): # https://docs.python.org/3/library/enum.html
+    # Thank you to the following for guides on multi-attribute enums:
+    # https://rednafi.com/python/add-attributes-to-enum-members/
+    # https://jwodder.github.io/kbits/posts/multi-value-enum/
+
+    id: int
+    description: str
+    defaultValue: bool
+
+    def __new__(cls, id: int, description: str, defaultValue: bool) -> Settings:
+        obj = object.__new__(cls)
+        obj.id = id
+        obj.description = description
+        obj.defaultValue = defaultValue
+
+        return obj
+
+    HIGHLIGHT_CONTRADICTIONS = (1, 'Highlight contradictions', True)
+    HIGHLIGHT_INCONSISTENCIES = (2, 'Highlight inconsistencies with solution', True)
+    AUTO_REMOVE_CANDIDATES = (3, 'Auto remove candidates when entering values', True)
+    HIGHLIGHT_SELECTED_UNIT = (4, 'Highlight selected units', True)
+    HIGHLIGHT_SELECTED_DIGIT = (5, 'Highlight instances of the selected digit', True)
 
 def deleteProfile(id):
     conn = sqlite3.connect("sudoku.db")

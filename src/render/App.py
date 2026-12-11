@@ -199,7 +199,12 @@ class App(ctk.CTk):
         """)
 
         conn.execute("DELETE FROM Settings")
-        for settingId, description, default in ProfilesDatabaseHandler.SETTINGS.values():
+        
+        for setting in ProfilesDatabaseHandler.Settings:
+            settingId = setting.id
+            description = setting.description
+            default = setting.defaultValue
+
             conn.execute("""
                 INSERT INTO Settings (SettingID, Description, DefaultValue)
                 VALUES (?, ?, ?)

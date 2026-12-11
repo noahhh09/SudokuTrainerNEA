@@ -41,10 +41,10 @@ class SudokuPage(ctk.CTkFrame):
 
         self.game = Game(boardState)
 
-        self.highlightMistakes = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.SETTINGS["HIGHLIGHT_CONTRADICTIONS"][0])
-        self.highlightInconsistencies = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.SETTINGS["HIGHLIGHT_INCONSISTENCIES"][0])
-        self.highlightUnits = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.SETTINGS["HIGHLIGHT_SELECTED_UNIT"][0])
-        self.highlightDigits = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.SETTINGS["HIGHLIGHT_SELECTED_DIGIT"][0])
+        self.highlightMistakes = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.Settings.HIGHLIGHT_CONTRADICTIONS.id)
+        self.highlightInconsistencies = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.Settings.HIGHLIGHT_INCONSISTENCIES.id)
+        self.highlightUnits = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.Settings.HIGHLIGHT_SELECTED_UNIT.id)
+        self.highlightDigits = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.Settings.HIGHLIGHT_SELECTED_DIGIT.id)
 
         self.solution = customSolution
         if puzzleId > 0:
