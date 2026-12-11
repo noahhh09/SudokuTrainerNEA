@@ -45,6 +45,7 @@ class SudokuPage(ctk.CTkFrame):
         self.highlightInconsistencies = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.Settings.HIGHLIGHT_INCONSISTENCIES.id)
         self.highlightUnits = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.Settings.HIGHLIGHT_SELECTED_UNIT.id)
         self.highlightDigits = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.Settings.HIGHLIGHT_SELECTED_DIGIT.id)
+        self.autoRemoveCandidates = ProfilesDatabaseHandler.getSetting(profileId, ProfilesDatabaseHandler.Settings.AUTO_REMOVE_CANDIDATES.id)
 
         self.solution = customSolution
         if puzzleId > 0:
@@ -140,12 +141,15 @@ class SudokuPage(ctk.CTkFrame):
         cell = self.game.boardState.getCell(row, col)
         move: Move | None = None
 
+        if not cell.isEditable():
+            return
+
         match editState:
             case EditState.CELL_VALUES:
                 if n == cell.getValue():
                     n = None
 
-                move = ValueChangeMove(row, col, n)
+                move = ValueChangeMove(row, col, n, shouldAutoRemoveCandidates=self.autoRemoveCandidates)
 
             case EditState.CANDIDATES:
                 if n is not None:

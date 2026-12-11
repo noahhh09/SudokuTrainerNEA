@@ -24,30 +24,36 @@ class Move:
 
 
 class ValueChangeMove(Move):
-    def __init__(self, row: int, col: int, newValue: int | None, oldValue: int | None = None, removedCandidatePositions: list[tuple[int, int]] = []) -> None:
+    def __init__(self, row: int, col: int, newValue: int | None, oldValue: int | None = None, removedCandidatePositions: list[tuple[int, int]] = [], shouldAutoRemoveCandidates: bool = True) -> None:
         super().__init__(row, col)
         self.newValue = newValue
 
         self.oldValue: int | None = oldValue
         self.applied = False
         self.removedCandidatePositions: list[tuple[int, int]] = removedCandidatePositions
+        self.shouldAutoRemoveCandidates = shouldAutoRemoveCandidates
 
     def apply(self, board: BoardState):
         cell = board.getCell(self.row, self.col)
 
-        if cell.isEditable():
-            if not self.applied:
-                self.applied = True
-                self.oldValue = cell.getValue()
+        # Discard if cell is not editable.
+        if not cell.isEditable():
+            raise ValueError(f"Cell ({self.row}, {self.col}) is not editable")
 
-            # O6.3. The system shall selectively remove candidates from cells in the same row/block/column if the user inputs a number into a cell.
+        # Populate attributes to allow undoing later on
+        if not self.applied:
+            self.applied = True
+            self.oldValue = cell.getValue()
+
+        # O6.3. The system shall selectively remove candidates from cells in the same row/block/column if the user inputs a number into a cell.
+        if self.shouldAutoRemoveCandidates:
             for unit in BoardUtils.getMemberUnits(board, self.row, self.col):
                 for i, subcell in enumerate(unit.cells):
                     if self.newValue in subcell.getCandidates():
                         subcell.removeCandidate(self.newValue)
                         self.removedCandidatePositions.append(unit.getBoardPosition(i))
 
-            cell.setValue(self.newValue)
+        cell.setValue(self.newValue)
 
     def undo(self, board: BoardState):
         if not self.applied:
